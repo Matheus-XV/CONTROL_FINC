@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e1e1e">
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --accent: #bb86fc;
+            --green: #03dac6;
+            --red: #cf6679;
+            --danger: #ff4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .tabs {
+            display: flex;
+            background-color: var(--card-bg);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .card h3 { margin: 0 0 10px 0; font-size: 13px; color: #aaa; text-transform: uppercase; }
+        .money { font-size: 20px; font-weight: bold; }
+        .v1 { color: var(--green); }
+        .v2 { color: var(--red); }
+
+        .input-group { display: flex; flex-direction: column; gap: 10px; }
+        input, select {
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background-color: #2c2c2c;
+            color: white;
+            font-size: 16px;
+        }
+        button.add-btn {
+            background-color: var(--accent);
+            color: #000;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .list-container { list-style: none; padding: 0; margin: 0; }
+        .list-item {
+            background-color: var(--card-bg);
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-info { display: flex; flex-direction: column; }
+        .item-cat { font-size: 11px; color: #aaa; text-transform: uppercase; }
+        .item-val { font-weight: bold; }
+        
+        .delete-btn {
+            background: none; border: 1px solid #444; color: var(--danger);
+            border-radius: 50%; width: 30px; height: 30px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .status-green { border-left: 5px solid var(--green); }
+        .status-red { border-left: 5px solid var(--red); }
+
+        .backup-section {
+            margin-top: 30px;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 1px solid #333;
+        }
+        .btn-secondary {
+            padding: 12px;
+            background: #2c2c2c;
+            color: #aaa;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('geral')">Geral</button>
+        <button class="tab-btn" onclick="switchTab('historico')">Histórico</button>
+    </div>
+
+    <div id="geral" class="tab-content active">
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>Orçamento (V1)</h3>
+                <div class="money v1" id="displayV1">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Gasto Hoje (V2)</h3>
+                <div class="money v2" id="displayV2">R$ 0,00</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Registrar Compra</h3>
+            <div class="input-group">
+                <input type="number" id="valorInput" placeholder="Valor (ex: 25.50)" step="0.01">
+                <select id="categoriaInput">
+                    <option value="" disabled selected>Selecione a Categoria</option>
+                    <option value="BH">BH</option>
+                    <option value="Marmitex">Marmitex</option>
+                    <option value="Farmacia">Farmácia</option>
+                    <option value="Padaria/Lanche">Padaria/Lanche</option>
+                    <option value="Reparo">Reparo</option>
+                    <option value="Outro">Outro</option>
+                </select>
+                <button class="add-btn" onclick="registrarCompra()">Confirmar Gasto</button>
+            </div>
+        </div>
+
+        <div>
+            <h4 style="color:#666; font-size: 11px; margin-bottom: 10px;">GASTOS DE HOJE</h4>
+            <ul id="listaHoje" class="list-container"></ul>
+        </div>
+    </div>
+
+    <div id="historico" class="tab-content">
+        <h4 style="color:#666; font-size: 11px; margin-bottom: 10px;">DIAS ANTERIORES</h4>
+        <ul id="listaHistorico" class="list-container"></ul>
+        
+        <div class="backup-section">
+            <h4 style="color:#666; font-size: 11px; text-align: center;">SEGURANÇA DE DADOS</h4>
+            <button class="btn-secondary" onclick="exportarDados()">Baixar Arquivo de Backup</button>
+            <button class="btn-secondary" onclick="importarDados()">Restaurar do Backup</button>
+            <button class="btn-secondary" style="color: #ff4444; border-color: #ff4444;" onclick="resetarApp()">Resetar Tudo</button>
+        </div>
+    </div>
+
+    <script>
+        const VALOR_SALARIO = 3400.00;
+        const LIMITE_DIARIO_HISTORICO = 110.00;
+        const DIA_PAGAMENTO = 27;
+        const LIMITE_VALOR_INSERCAO = 500.00;
+
+        // Lógica de Inicialização Corrigida
+        const dataInicial = new Date();
+        // Se hoje for >= 27, o mês atual já conta como "pago" na inicialização para não duplicar
+        const mesInicial = (dataInicial.getDate() >= DIA_PAGAMENTO) ? dataInicial.getMonth() : -1;
+
+        let state = {
+            v1: VALOR_SALARIO,
+            v2: 0,
+            historico: [],
+            transacoesHoje: [],
+            ultimaDataAcesso: dataInicial.toLocaleDateString('pt-BR'),
+            ultimoMesRecarga: mesInicial 
+        };
+
+        function init() {
+            carregarDados();
+            verificarViradaDeDia();
+            verificarSalarioMensal();
+            atualizarInterface();
+        }
+
+        function carregarDados() {
+            const dadosSalvos = localStorage.getItem('financasApp_v3'); // Atualizei a chave do storage para evitar conflito com dados antigos
+            if (dadosSalvos) state = JSON.parse(dadosSalvos);
+        }
+
+        function salvarDados() {
+            localStorage.setItem('financasApp_v3', JSON.stringify(state));
+            atualizarInterface();
+        }
+
+        function verificarViradaDeDia() {
+            const hojeStr = new Date().toLocaleDateString('pt-BR');
+            if (state.ultimaDataAcesso !== hojeStr) {
+                if (state.v2 > 0) {
+                    state.historico.unshift({ data: state.ultimaDataAcesso, valor: state.v2 });
+                }
+                state.v2 = 0;
+                state.transacoesHoje = [];
+                state.ultimaDataAcesso = hojeStr;
+                salvarDados();
+            }
+        }
+
+        function verificarSalarioMensal() {
+            const hoje = new Date();
+            // A lógica é: Se hoje é dia >= 27 E nós ainda não registramos o pagamento deste mês
+            if (hoje.getDate() >= DIA_PAGAMENTO && state.ultimoMesRecarga !== hoje.getMonth()) {
+                state.v1 += VALOR_SALARIO;
+                state.ultimoMesRecarga = hoje.getMonth();
+                salvarDados();
+                alert("Dia de Pagamento! Saldo atualizado.");
+            }
+        }
+
+        function registrarCompra() {
+            const vIn = document.getElementById('valorInput');
+            const cIn = document.getElementById('categoriaInput');
+            const valor = parseFloat(vIn.value);
+
+            if (isNaN(valor) || valor <= 0) return alert("Valor inválido.");
+            if (valor >= LIMITE_VALOR_INSERCAO) return alert("Erro: Valor acima de R$ 500. Por segurança, insira valores menores.");
+            if (!cIn.value) return alert("Selecione a categoria.");
+
+            state.v1 -= valor;
+            state.v2 += valor;
+            state.transacoesHoje.unshift({ id: Date.now(), valor, categoria: cIn.value });
+            
+            vIn.value = ""; cIn.value = "";
+            salvarDados();
+        }
+
+        function deletarCompra(id) {
+            const item = state.transacoesHoje.find(t => t.id === id);
+            if (item && confirm("Tem certeza que deseja apagar essa compra? O valor retornará ao orçamento.")) {
+                state.v1 += item.valor;
+                state.v2 -= item.valor;
+                state.transacoesHoje = state.transacoesHoje.filter(t => t.id !== id);
+                state.v2 = Math.max(0, Math.round(state.v2 * 100) / 100);
+                salvarDados();
+            }
+        }
+
+        function atualizarInterface() {
+            const f = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('displayV1').innerText = f(state.v1);
+            document.getElementById('displayV2').innerText = f(state.v2);
+
+            const lH = document.getElementById('listaHoje');
+            lH.innerHTML = state.transacoesHoje.map(t => `
+                <li class="list-item">
+                    <div class="item-info"><span class="item-cat">${t.categoria}</span><span class="item-val">${f(t.valor)}</span></div>
+                    <button class="delete-btn" onclick="deletarCompra(${t.id})">✕</button>
+                </li>`).join('');
+
+            const lHi = document.getElementById('listaHistorico');
+            lHi.innerHTML = state.historico.map(h => `
+                <li class="list-item ${h.valor > LIMITE_DIARIO_HISTORICO ? 'status-red' : 'status-green'}">
+                    <span style="font-size:14px">${h.data}</span><span class="item-val">${f(h.valor)}</span>
+                </li>`).join('');
+        }
+
+        function exportarDados() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `financas_backup.json`);
+            dlAnchorElem.click();
+        }
+
+        function importarDados() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = e => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    try {
+                        const content = JSON.parse(ev.target.result);
+                        if (confirm("Isso substituirá os dados atuais. Continuar?")) {
+                            state = content;
+                            salvarDados();
+                            location.reload();
+                        }
+                    } catch (err) { alert("Arquivo inválido."); }
+                }
+                reader.readAsText(e.target.files[0]);
+            }
+            input.click();
+        }
+
+        function resetarApp() {
+            if(confirm("Deseja apagar TUDO e reiniciar com o valor padrão de R$ 3400?")) {
+                localStorage.removeItem('financasApp_v3');
+                location.reload();
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.querySelectorAll('.tab-btn')[tabId === 'geral' ? 0 : 1].classList.add('active');
+        }
+
+        init();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    </script>
+</body>
+</html>
